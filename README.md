@@ -30,7 +30,8 @@ updates the editor document. It does not save the page to the server.
 ## Change the form and output
 
 Select **Settings** in the block header to open Wiki.js’s built-in properties
-dialog. Edit **Form definition (JSON)** to change which fields appear on the
+dialog. Both **Form definition (JSON)** and **Output template** accept multiple
+lines. Edit **Form definition (JSON)** to change which fields appear on the
 canvas. Enter a JSON array of fields. For example:
 
 ```json

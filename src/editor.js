@@ -40,7 +40,7 @@ export function syncNativeProperties(element, name, readSettings, writeSettings)
       editBlockParams(current, position) {
         if (current.attrs.name !== name) return context.editBlockParams(current, position)
         if (!owner.view.editable) return
-        const settings = binding.readSettings()
+        const settings = binding.readSettings(context.t)
         const attrs = owner.node.attrs
         binding.previousAttrs = attrs.blockAttrs ?? {}
         return context.editBlockParams({
