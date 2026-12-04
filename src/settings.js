@@ -27,6 +27,10 @@ export function observeSettings(document, { block, props }) {
         if (input.hasAttribute(attribute)) textarea.setAttribute(attribute, input.getAttribute(attribute))
       }
 
+      // Wiki.js renders the hint as plain text with collapsed whitespace.
+      const help = document.getElementById(input.getAttribute('aria-describedby'))
+      if (help?.classList.contains('w-field-help')) help.style.whiteSpace = 'pre-wrap'
+
       const focused = document.activeElement === input
       input.removeAttribute('id')
       // Keep Wiki.js's input listener, but use a type that preserves line breaks.

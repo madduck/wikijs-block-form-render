@@ -28,6 +28,12 @@ test('packages a version 1 Wiki.js manifest and module', async () => {
   assert.deepEqual(settings.map(({ name, type }) => [name, type]), [
     ['schema', 'string'], ['template', 'string']
   ])
+  const example = settings[0].hint.match(/^\[\n[\s\S]*?^\]$/m)
+  assert.ok(example)
+  assert.deepEqual(parseFields(example[0]), [
+    { name: 'title' },
+    { name: 'due', type: 'date', label: 'Due date', hint: 'Choose a date.', default: '2026-12-04' }
+  ])
   assert.equal(manifest.files.length, 1)
 
   const [file] = manifest.files

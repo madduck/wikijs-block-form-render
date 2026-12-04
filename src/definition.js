@@ -23,12 +23,27 @@ export const definition = {
       name: 'schema',
       type: 'string',
       label: 'Form definition (JSON)',
-      hint: 'After inserting the block, enter a JSON array in Settings. Use one object per field. ' +
-        'Example: [{"name": "title"}, {"name": "due", "type": "date", "label": "Due date", "hint": "Choose a date.", "default": "2026-12-04"}]. ' +
-        'Only "name" is required. Start with a lowercase letter. Use only lowercase letters and digits. ' +
-        'Use each name once. Do not use "schema" or "format". ' +
-        'Optional: "label" (display name), "hint" (help text), "default" (value if none is saved), and "type". ' +
-        'Use "text", "date", "time", or "datetime-local". If you omit "type", the field uses "text".',
+      hint: [
+        'After inserting the block, enter a JSON array in Settings. Use one object per field.',
+        '',
+        'Example:',
+        '[',
+        '  {"name": "title"},',
+        '  {',
+        '    "name": "due", "type": "date", "label": "Due date",',
+        '    "hint": "Choose a date.", "default": "2026-12-04"',
+        '  }',
+        ']',
+        '',
+        'Required: "name". Start with a lowercase letter. Use only lowercase letters and digits.',
+        'Use each name once. Do not use "schema" or "format".',
+        '',
+        'Optional:',
+        '  "label": the name shown on the form.',
+        '  "hint": help text below the field.',
+        '  "default": the value to use if no value is saved.',
+        '  "type": "text", "date", "time", or "datetime-local". The default type is "text".'
+      ].join('\n'),
       required: true,
       default: defaultSchema
     },
