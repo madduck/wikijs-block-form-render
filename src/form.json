@@ -13,5 +13,5 @@
       "default": "Add a summary in the block settings."
     }
   ],
-  "outputTemplate": "{{heading}}\n{{summary}}"
+  "outputTemplate": "<h2>{{heading}}</h2><p>{{summary}}</p>"
 }

@@ -1,8 +1,9 @@
 import { LitElement, css, html } from 'lit'
+import { ref } from 'lit/directives/ref.js'
 import { definition } from './definition.js'
 import { applyBody, findEditorBlock } from './editor.js'
 import { formBody, parseFormData } from './form-data.js'
-import { renderText } from './template.js'
+import { interpolate, setOutput } from './template.js'
 
 class FormRender extends LitElement {
   static definition = definition
@@ -21,8 +22,13 @@ class FormRender extends LitElement {
     }
 
     .output {
-      white-space: pre-wrap;
+      overflow: auto;
       overflow-wrap: anywhere;
+    }
+
+    .output img {
+      max-width: 100%;
+      height: auto;
     }
 
     .editor {
@@ -36,7 +42,7 @@ class FormRender extends LitElement {
       padding: .75rem;
     }
 
-    .preview h2 {
+    .preview > h2 {
       margin: 0 0 .75rem;
       font-size: 1em;
     }
@@ -72,7 +78,10 @@ class FormRender extends LitElement {
   }
 
   _renderOutput({ format, ...values }) {
-    return html`<div class="output">${renderText(format, values)}</div>`
+    const markup = interpolate(format, values)
+    return html`<div class="output" ${ref(element => {
+      if (element) setOutput(element, markup)
+    })}></div>`
   }
 
   render() {

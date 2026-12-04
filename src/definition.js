@@ -6,7 +6,7 @@ export const definition = {
   block: 'form-render',
   version: pkg.version,
   name: 'Form render',
-  description: 'Shows the saved form values in a text template.',
+  description: 'Shows the saved form values in an HTML template.',
   icon: 'visualy-impaired',
   template: formBody({}),
   // Keep attributes written by version 1.0.0 readable, but outside Wiki.js forms.

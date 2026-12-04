@@ -2,7 +2,7 @@
 
 Fill in the form directly on the Visual editor canvas. The preview on the right
 updates as you type. Apply the values to the block, then save the page. In view
-mode, the block puts the saved values into a text template.
+mode, the block puts the saved values into an HTML template.
 
 ## Build and upload
 
@@ -39,10 +39,13 @@ names of existing fields to preserve their saved values.
 Set `outputTemplate` in `src/form.json` to change the default output template.
 To change it for one block instance, edit **Output template** inside that block.
 Insert a field value with `{{name}}`, where `name` matches the field name. For
-example, `{{heading}}: {{summary}}` displays the two values on one line.
+example, `<h2>{{heading}}</h2><p>{{summary}}</p>` displays a heading and a
+paragraph. The block leaves unknown placeholders visible.
 
-The block preserves line breaks and leaves unknown placeholders visible. It
-displays the template and field values as text, not HTML or JavaScript.
+Both the template and field values can contain HTML. The browser removes unsafe
+markup, such as scripts and event handlers, before it displays the result. If
+the browser does not support `Element.setHTML()`, the block shows the result as
+text.
 
 ## Editor compatibility
 
