@@ -28,8 +28,9 @@ updates the editor document. It does not save the page to the server.
 
 ## Change the form and output
 
-Open **Configure form** inside the block to edit its **Form definition (JSON)**.
-Enter a JSON array of fields. For example:
+Select **Properties** on the block to open its form properties dialog. Edit
+**Form definition (JSON)** to change which fields appear on the canvas. Enter a
+JSON array of fields. For example:
 
 ```json
 [
@@ -53,12 +54,16 @@ Only `name` is required. Give each field a unique name made of lowercase letters
 and digits, starting with a letter. `schema` and `format` are reserved. The
 default type is `text`. Write `label`, `hint` and `default` as JSON strings. A
 field uses its default when the block has no saved value for that name. Keep a
-field’s name to keep its value. Leave the field to apply the definition.
+field’s name to keep its value.
 
-Edit **Output template** inside the block to change what it displays. Insert a
-field value with `{{name}}`, where `name` matches the field name. For example,
-`<h2>{{heading}}</h2><p>{{summary}}</p>` displays a heading and a paragraph. The
-block leaves unknown placeholders visible.
+In the same dialog, edit **Output template** to change what the block displays.
+Insert a field value with `{{name}}`, where `name` matches the field name. For
+example, `<h2>{{heading}}</h2><p>{{summary}}</p>` displays a heading and a
+paragraph. The block leaves unknown placeholders visible. Select **Apply** to
+update the block and close the dialog. Save the page to keep the new properties.
+
+The block provides its own Properties dialog. Wiki.js’s standard string
+properties replace double quotes when they save, which breaks JSON.
 
 Use `date`, `time` or `datetime-local` for the browser’s date and time pickers.
 Write defaults such as `2026-12-04`, `09:30` or `2026-12-04T09:30`,

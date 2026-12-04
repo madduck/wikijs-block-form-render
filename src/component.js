@@ -19,7 +19,8 @@ class FormRender extends LitElement {
       `_${name}`, { attribute: name, type: String }
     ])),
     _applyError: { state: true },
-    _draft: { state: true }
+    _draft: { state: true },
+    _properties: { state: true }
   }
 
   static styles = css`
@@ -53,6 +54,25 @@ class FormRender extends LitElement {
       font-size: 1em;
     }
 
+    .properties {
+      margin: .75rem .75rem 0;
+    }
+
+    dialog {
+      box-sizing: border-box;
+      width: min(42rem, calc(100% - 2rem));
+    }
+
+    dialog h2 {
+      margin: 0;
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: .75rem;
+    }
+
     form, label {
       display: grid;
       gap: .35rem;
@@ -73,29 +93,77 @@ class FormRender extends LitElement {
     }
   `
 
+  get _savedData() {
+    return parseFormData(this.querySelector('pre > code')?.textContent ?? '{}')
+  }
+
   _updateDraft({ target: { name, value } }) {
     this._draft = { ...this._draft, [name]: value }
-    if (name === 'schema') this._draftFields = parseFields(value) ?? this._draftFields
+  }
+
+  _commit(data) {
+    const preview = this.parentElement
+    this._applyError = !applyBody(this, definition.block, formBody(data))
+    if (this._applyError) return null
+    this._draft = undefined
+    return preview.firstElementChild
   }
 
   async _applyOnBlur({ target, currentTarget: form, relatedTarget }) {
     if (!Object.hasOwn(this._draft ?? {}, target.name)) return
 
-    const values = Object.fromEntries(new FormData(form))
-    if (!parseFields(values.schema)) return
-
-    const preview = this.parentElement
     const nextField = relatedTarget?.form === form ? relatedTarget.name : ''
+    const nextProperties = relatedTarget === this.renderRoot.querySelector('button.properties')
     // Let the browser finish moving focus before Wiki.js replaces the block preview.
     await Promise.resolve()
-    if (!this.isConnected) return
-    this._applyError = !applyBody(this, definition.block, formBody(values))
+    if (!this.isConnected || !this._draft) return
+    const replacement = this._commit({ ...this._savedData, ...this._draft })
+    if ((!nextField && !nextProperties) || !replacement || replacement === this) return
 
-    const replacement = preview.firstElementChild
-    if (!nextField || !replacement || replacement === this) return
     await replacement.updateComplete
     if (replacement.isConnected && this.ownerDocument.activeElement === this.ownerDocument.body) {
-      replacement.shadowRoot.querySelector('form')?.elements.namedItem(nextField)?.focus({ preventScroll: true })
+      const target = nextProperties ? replacement.renderRoot.querySelector('button.properties') :
+        replacement.renderRoot.querySelector('form.values')?.elements.namedItem(nextField)
+      target?.focus({ preventScroll: true })
+    }
+  }
+
+  async _openProperties() {
+    // A pointer click opens Properties even when a value still has focus.
+    const editor = this._draft ? this._commit({ ...this._savedData, ...this._draft }) : this
+    if (!editor) return
+    await editor.updateComplete
+    if (!editor.isConnected) return
+    editor.renderRoot.querySelector('button.properties').focus({ preventScroll: true })
+    editor.renderRoot.querySelector('dialog').showModal()
+  }
+
+  _updateProperties({ target: { name, value } }) {
+    this._properties = { ...this._properties, [name]: value }
+  }
+
+  _closeProperties() {
+    this._properties = undefined
+    this._applyError = false
+  }
+
+  async _applyProperties(event) {
+    event.preventDefault()
+    const dialog = event.currentTarget.closest('dialog')
+    const { schema, format } = Object.fromEntries(new FormData(event.currentTarget))
+    const fields = parseFields(schema)
+    if (!fields) return
+
+    const saved = this._savedData
+    const data = Object.fromEntries(fields.flatMap(({ name }) =>
+      Object.hasOwn(saved, name) ? [[name, saved[name]]] : []
+    ))
+    const replacement = this._commit({ ...data, schema, format })
+    if (!replacement) return
+    dialog.close()
+    await replacement.updateComplete
+    if (replacement.isConnected) {
+      replacement.renderRoot.querySelector('button.properties')?.focus({ preventScroll: true })
     }
   }
 
@@ -107,35 +175,54 @@ class FormRender extends LitElement {
   }
 
   render() {
-    const data = parseFormData(this.querySelector('pre > code')?.textContent ?? '{}')
+    const data = this._savedData
     if (data === null) {
       return html`<p>Invalid form data. Check the JSON in the page source.</p>`
     }
 
-    const savedSchema = data.schema ?? defaultSchema
-    const savedFields = parseFields(savedSchema)
-    const schema = this._draft?.schema ?? savedSchema
-    const parsedFields = schema === savedSchema ? savedFields : parseFields(schema)
-    const fields = parsedFields ?? this._draftFields ?? savedFields ?? form.fields
+    const schema = data.schema ?? defaultSchema
+    const fields = parseFields(schema)
     const draft = { ...data, ...this._draft }
-    const props = Object.fromEntries(fields.map(({ name, default: fallback }) => [
+    const props = Object.fromEntries((fields ?? []).map(({ name, default: fallback }) => [
       name, Object.hasOwn(draft, name) ? draft[name] :
         (legacyFields.has(name) ? this[`_${name}`] : undefined) ?? fallback ?? ''
     ]))
     props.format = draft.format ?? this._format ?? form.outputTemplate
     if (findEditorBlock(this, definition.block)) {
+      const draftSchema = this._properties?.schema ?? schema
+      const validSchema = parseFields(draftSchema) !== null
+      const error = this._applyError ? html`<p role="alert">Could not apply the changes. Make sure that you can edit the page, then try again.</p>` : ''
       return html`
+        <button
+          class="properties"
+          type="button"
+          aria-haspopup="dialog"
+          @mousedown=${event => event.preventDefault()}
+          @click=${this._openProperties}>
+          Properties
+        </button>
+        <dialog aria-labelledby="properties-title" @close=${this._closeProperties}>
+          <form @input=${this._updateProperties} @submit=${this._applyProperties}>
+            <h2 id="properties-title">Form properties</h2>
+            <label>
+              <span>Form definition (JSON)</span>
+              <textarea name="schema" rows="8" .value=${live(draftSchema)}></textarea>
+            </label>
+            ${!validSchema ? html`<p role="alert">Enter a JSON array with unique field names and supported field properties.</p>` : ''}
+            <label>
+              <span>Output template</span>
+              <textarea name="format" rows="3" .value=${live(this._properties?.format ?? props.format)}></textarea>
+            </label>
+            ${error}
+            <div class="dialog-actions">
+              <button type="button" @click=${event => event.currentTarget.closest('dialog').close()}>Cancel</button>
+              <button type="submit" ?disabled=${!validSchema}>Apply</button>
+            </div>
+          </form>
+        </dialog>
         <div class="editor">
-          <form @input=${this._updateDraft} @focusout=${this._applyOnBlur} @submit=${event => event.preventDefault()}>
-            <details ?open=${!savedFields}>
-              <summary>Configure form</summary>
-              <label>
-                <span>Form definition (JSON)</span>
-                <textarea name="schema" rows="8" .value=${live(schema)}></textarea>
-              </label>
-              ${!parsedFields ? html`<p role="alert">Enter a JSON array with unique field names and supported field properties.</p>` : ''}
-            </details>
-            ${repeat(fields, field => field.name, ({ name, label, hint, type = 'text' }) => html`
+          <form class="values" @input=${this._updateDraft} @focusout=${this._applyOnBlur} @submit=${event => event.preventDefault()}>
+            ${repeat(fields ?? [], field => field.name, ({ name, label, hint, type = 'text' }) => html`
               <label>
                 <span>${label ?? name}</span>
                 <input
@@ -146,22 +233,18 @@ class FormRender extends LitElement {
                 ${hint ? html`<small>${hint}</small>` : ''}
               </label>
             `)}
-            <label>
-              <span>Output template</span>
-              <textarea name="format" rows="3" .value=${live(props.format)}></textarea>
-            </label>
             <small>Changes apply when you leave a field. Save the page to keep them.</small>
-            ${this._applyError ? html`<p role="alert">Could not apply the values. Make sure that you can edit the page, then try again.</p>` : ''}
+            ${error}
           </form>
           <section class="preview" aria-label="Preview">
             <h2>Preview</h2>
-            ${this._renderOutput(fields, props)}
+            ${fields ? this._renderOutput(fields, props) : html`<p>Fix the form definition in Properties.</p>`}
           </section>
         </div>
       `
     }
 
-    if (!parsedFields) {
+    if (!fields) {
       return html`<p>Invalid form definition. Check the JSON in the page source.</p>`
     }
 
