@@ -1,8 +1,8 @@
 # Form render block for Wiki.js 3.x
 
-In the visual editor, open the block’s **Settings** dialog to fill in the form.
-When you save the page, Wiki.js saves the values with the block. In view mode,
-the block puts those values into a text template.
+Fill in the form directly on the Visual editor canvas. Apply the values to the
+block, then save the page. In view mode, the block puts the saved values into a
+text template.
 
 ## Build and upload
 
@@ -17,33 +17,42 @@ npm test
 The build creates `dist/block-form-render.wkblock`. It bundles Lit with the
 block, so the Wiki.js server does not need to install npm packages.
 
-1. Open the **Blocks** section in Wiki.js administration.
-2. Import `dist/block-form-render.wkblock` and enable **Form render** if needed.
-3. Edit a page in the visual editor and insert **Form render**.
-4. Open **Settings** on the block. Set **Heading**, **Summary** and, if needed,
-   **Output template**.
-5. Save the page and open it in view mode. Check that the output shows the saved
-   values.
+1. Open **Content Blocks** in Wiki.js administration.
+2. Select **Install Block…** and upload `dist/block-form-render.wkblock`.
+3. Edit a page in the Visual editor and insert **Form render**.
+4. Fill in the form inside the block.
+5. Select **Apply to page**.
+6. Save the page and check the output in view mode.
 
-If the block appears in the editor but renders nothing on the page, check the
-browser’s network and console panels for `block-form-render.js`. Wiki.js must
-load that file to activate `<block-form-render>`. The package cannot load
-itself.
+The block stores the applied values as JSON in its Markdown body. Any input that
+you have not applied stays in the form. It does not save with the page.
 
 ## Change the form and output
 
-Edit `src/form.json` to change which fields appear in **Settings**. Each field
-is a text input with a `name`, `label`, `hint` and `default`. Give each field a
-unique name made of lowercase letters and digits, starting with a letter. Use
-names specific to the form. Do not use HTML attribute names, names that start
-with `on`, or the reserved name `format`. Rebuild and reimport the package after
-you change the form. Keep the names of existing fields to preserve their saved
-values.
+Edit `src/form.json` to change which fields appear on the canvas. Each field is
+a text input with a `name`, `label`, `hint` and `default`. Give each field a
+unique name made of lowercase letters and digits, starting with a letter. Do not
+use HTML attribute names, names that start with `on`, or the reserved name
+`format`. Rebuild and reimport the package after you change the form. Keep the
+names of existing fields to preserve their saved values.
 
 Set `outputTemplate` in `src/form.json` to change the default output template.
-To change it for one block instance, edit **Output template** in **Settings**.
+To change it for one block instance, edit **Output template** inside that block.
 Insert a field value with `{{name}}`, where `name` matches the field name. For
 example, `{{heading}}: {{summary}}` displays the two values on one line.
 
 The block preserves line breaks and leaves unknown placeholders visible. It
 displays the template and field values as text, not HTML or JavaScript.
+
+## Editor compatibility
+
+This package needs no changes to Wiki.js. It uses an internal ProseMirror link
+to update the block from the Visual editor. That link matches the `scarlett`
+checkout at `165912b3`, with ProseMirror View 1.42.9. A Wiki.js update can
+change the link. If the editor shows a compatibility message instead of the
+form, the block leaves the saved values unchanged.
+
+If the block shows neither a form nor a compatibility message, look for
+`block-form-render.js` in the browser’s network and console panels. Wiki.js must
+load that file to activate `<block-form-render>`. The package cannot load
+itself.

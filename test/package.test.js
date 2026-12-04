@@ -17,6 +17,8 @@ test('packages a version 1 Wiki.js manifest and module', async () => {
   const manifest = JSON.parse(gunzipSync(data.subarray(16, moduleOffset)))
   assert.equal(manifest.block, 'form-render')
   assert.deepEqual(manifest.definition, definition)
+  assert.equal(manifest.definition.template, '```json\n{}\n```')
+  assert.ok(manifest.definition.props.every(prop => prop.internal === true))
   assert.equal(manifest.files.length, 1)
 
   const [file] = manifest.files

@@ -1,5 +1,6 @@
 import form from './form.json' with { type: 'json' }
 import pkg from '../package.json' with { type: 'json' }
+import { formBody } from './form-data.js'
 
 export const definition = {
   block: 'form-render',
@@ -7,12 +8,14 @@ export const definition = {
   name: 'Form render',
   description: 'Shows the saved form values in a text template.',
   icon: 'visualy-impaired',
-  template: '',
+  template: formBody({}),
+  // Keep attributes written by version 1.0.0 readable, but outside Wiki.js forms.
   props: [
-    ...form.fields.map(field => ({ ...field, type: 'string' })),
+    ...form.fields.map(field => ({ ...field, type: 'string', internal: true })),
     {
       name: 'format',
       type: 'string',
+      internal: true,
       label: 'Output template',
       hint: `Use ${form.fields.map(({ name }) => `{{${name}}}`).join(', ')} to show field values.`,
       default: form.outputTemplate
