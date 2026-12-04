@@ -1,8 +1,8 @@
 # Form render block for Wiki.js 3.x
 
 Fill in the form directly on the Visual editor canvas. The preview on the right
-updates as you type. Apply the values to the block, then save the page. In view
-mode, the block puts the saved values into an HTML template.
+updates as you type. The block applies a change when you leave the field. In
+view mode, the block puts the saved values into an HTML template.
 
 ## Build and upload
 
@@ -21,11 +21,10 @@ block, so the Wiki.js server does not need to install npm packages.
 2. Select **Install Block…** and upload `dist/block-form-render.wkblock`.
 3. Edit a page in the Visual editor and insert **Form render**.
 4. Fill in the form inside the block.
-5. Select **Apply to page**.
-6. Save the page and check the output in view mode.
+5. Leave the last field, then save the page and check the output in view mode.
 
-The block stores the applied values as JSON in its Markdown body. Any input that
-you have not applied stays in the form. It does not save with the page.
+The block stores the values as JSON in its Markdown body. Leaving a field only
+updates the editor document. It does not save the page to the server.
 
 ## Change the form and output
 
@@ -54,7 +53,7 @@ Only `name` is required. Give each field a unique name made of lowercase letters
 and digits, starting with a letter. `schema` and `format` are reserved. The
 default type is `text`. Write `label`, `hint` and `default` as JSON strings. A
 field uses its default when the block has no saved value for that name. Keep a
-field’s name to keep its value. Select **Apply to page**, then save the page.
+field’s name to keep its value. Leave the field to apply the definition.
 
 Edit **Output template** inside the block to change what it displays. Insert a
 field value with `{{name}}`, where `name` matches the field name. For example,

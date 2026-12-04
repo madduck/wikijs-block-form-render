@@ -78,11 +78,25 @@ class FormRender extends LitElement {
     if (name === 'schema') this._draftFields = parseFields(value) ?? this._draftFields
   }
 
-  _apply(event) {
-    event.preventDefault()
-    const values = Object.fromEntries(new FormData(event.currentTarget))
+  async _applyOnBlur({ target, currentTarget: form, relatedTarget }) {
+    if (!Object.hasOwn(this._draft ?? {}, target.name)) return
+
+    const values = Object.fromEntries(new FormData(form))
     if (!parseFields(values.schema)) return
+
+    const preview = this.parentElement
+    const nextField = relatedTarget?.form === form ? relatedTarget.name : ''
+    // Let the browser finish moving focus before Wiki.js replaces the block preview.
+    await Promise.resolve()
+    if (!this.isConnected) return
     this._applyError = !applyBody(this, definition.block, formBody(values))
+
+    const replacement = preview.firstElementChild
+    if (!nextField || !replacement || replacement === this) return
+    await replacement.updateComplete
+    if (replacement.isConnected && this.ownerDocument.activeElement === this.ownerDocument.body) {
+      replacement.shadowRoot.querySelector('form')?.elements.namedItem(nextField)?.focus({ preventScroll: true })
+    }
   }
 
   _renderOutput(fields, { format, ...values }) {
@@ -112,7 +126,7 @@ class FormRender extends LitElement {
     if (findEditorBlock(this, definition.block)) {
       return html`
         <div class="editor">
-          <form @input=${this._updateDraft} @submit=${this._apply}>
+          <form @input=${this._updateDraft} @focusout=${this._applyOnBlur} @submit=${event => event.preventDefault()}>
             <details ?open=${!savedFields}>
               <summary>Configure form</summary>
               <label>
@@ -136,8 +150,7 @@ class FormRender extends LitElement {
               <span>Output template</span>
               <textarea name="format" rows="3" .value=${live(props.format)}></textarea>
             </label>
-            <button type="submit" ?disabled=${!parsedFields}>Apply to page</button>
-            <small>Apply the values, then save the page.</small>
+            <small>Changes apply when you leave a field. Save the page to keep them.</small>
             ${this._applyError ? html`<p role="alert">Could not apply the values. Make sure that you can edit the page, then try again.</p>` : ''}
           </form>
           <section class="preview" aria-label="Preview">
