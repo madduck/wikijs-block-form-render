@@ -1,0 +1,17 @@
+{
+  "fields": [
+    {
+      "name": "heading",
+      "label": "Heading",
+      "hint": "First line of the output.",
+      "default": "Page details"
+    },
+    {
+      "name": "summary",
+      "label": "Summary",
+      "hint": "Short description of this page.",
+      "default": "Add a summary in the block settings."
+    }
+  ],
+  "outputTemplate": "{{heading}}\n{{summary}}"
+}

@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import { test } from 'node:test'
+import { gunzipSync } from 'node:zlib'
+import { definition } from '../src/definition.js'
+
+const output = new URL('../dist/block-form-render.wkblock', import.meta.url)
+
+test('packages a version 1 Wiki.js manifest and module', async () => {
+  const data = await readFile(output)
+  assert.equal(data.toString('ascii', 0, 8), 'WKBLOCK\0')
+  assert.equal(data.readUInt32BE(8), 1)
+
+  const moduleOffset = 16 + data.readUInt32BE(12)
+  const manifest = JSON.parse(gunzipSync(data.subarray(16, moduleOffset)))
+  assert.equal(manifest.block, 'form-render')
+  assert.deepEqual(manifest.definition, definition)
+  assert.equal(manifest.files.length, 1)
+
+  const [file] = manifest.files
+  assert.equal(file.path, 'block-form-render.js')
+  const compressedModule = data.subarray(moduleOffset)
+  assert.equal(compressedModule.length, file.compressedSize)
+  const module = gunzipSync(compressedModule)
+  assert.equal(module.length, file.size)
+  assert.equal(createHash('sha256').update(module).digest('hex'), file.sha256)
+
+  const check = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: module })
+  assert.ifError(check.error)
+  assert.equal(check.status, 0, check.stderr.toString())
+})
