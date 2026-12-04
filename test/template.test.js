@@ -15,6 +15,25 @@ test('preserves unknown placeholders and accepts empty values', () => {
   assert.equal(interpolate('{{missing}} {{constructor}} {{summary}}', { summary: '' }), '{{missing}} {{constructor}} ')
 })
 
+test('formats picker values without changing the chosen time', () => {
+  const fields = [
+    { name: 'date', type: 'datetime-local' },
+    { name: 'day', type: 'date' },
+    { name: 'time', type: 'time' }
+  ]
+  const values = { date: '2026-03-29T02:05', day: '2026-03-29', time: '21:03:09.250' }
+  assert.equal(interpolate('{{date:%H:%M}} {{day:%d/%m/%Y}} {{time:%H:%M:%S %%}}', values, fields),
+    '02:05 29/03/2026 21:03:09 %')
+  assert.equal(interpolate('{{ date :%S }} {{date}}', values, fields), '00 2026-03-29T02:05')
+})
+
+test('keeps unsupported formats visible and renders empty picker values as empty', () => {
+  const fields = [{ name: 'day', type: 'date' }, { name: 'time', type: 'time' }]
+  const values = { day: '2026-12-04', time: '', heading: 'Text' }
+  assert.equal(interpolate('{{day:%a %H}}|{{time:%H:%M}}|{{heading:%Y}}', values, fields),
+    '%a %H||{{heading:%Y}}')
+})
+
 test('passes the expanded HTML to the browser sanitizer', () => {
   const received = []
   const element = { setHTML: markup => received.push(markup) }

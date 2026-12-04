@@ -1,4 +1,4 @@
-import { LitElement, css, html } from 'lit'
+import { LitElement, css, html, nothing } from 'lit'
 import { live } from 'lit/directives/live.js'
 import { ref } from 'lit/directives/ref.js'
 import { repeat } from 'lit/directives/repeat.js'
@@ -85,8 +85,8 @@ class FormRender extends LitElement {
     this._applyError = !applyBody(this, definition.block, formBody(values))
   }
 
-  _renderOutput({ format, ...values }) {
-    const markup = interpolate(format, values)
+  _renderOutput(fields, { format, ...values }) {
+    const markup = interpolate(format, values, fields)
     return html`<div class="output" ${ref(element => {
       if (element) setOutput(element, markup)
     })}></div>`
@@ -121,10 +121,14 @@ class FormRender extends LitElement {
               </label>
               ${!parsedFields ? html`<p role="alert">Enter a JSON array with unique field names and supported field properties.</p>` : ''}
             </details>
-            ${repeat(fields, field => field.name, ({ name, label, hint }) => html`
+            ${repeat(fields, field => field.name, ({ name, label, hint, type = 'text' }) => html`
               <label>
                 <span>${label ?? name}</span>
-                <input name=${name} type="text" .value=${live(props[name])}>
+                <input
+                  name=${name}
+                  type=${type}
+                  step=${type === 'time' || type === 'datetime-local' ? '1' : nothing}
+                  .value=${live(props[name])}>
                 ${hint ? html`<small>${hint}</small>` : ''}
               </label>
             `)}
@@ -138,7 +142,7 @@ class FormRender extends LitElement {
           </form>
           <section class="preview" aria-label="Preview">
             <h2>Preview</h2>
-            ${this._renderOutput(props)}
+            ${this._renderOutput(fields, props)}
           </section>
         </div>
       `
@@ -152,7 +156,7 @@ class FormRender extends LitElement {
       ${this.parentElement?.matches('.visual-block-preview')
         ? html`<p>This version of the Visual editor does not support editing this form.</p>`
         : ''}
-      ${this._renderOutput(props)}
+      ${this._renderOutput(fields, props)}
     `
   }
 }

@@ -20,6 +20,15 @@ test('keeps the form definition and its quotes in the saved body', () => {
   assert.deepEqual(parseFields(data.schema), fields)
 })
 
+test('accepts native date and time field types', () => {
+  const fields = [
+    { name: 'day', type: 'date', default: '2026-12-04' },
+    { name: 'time', type: 'time', default: '09:30' },
+    { name: 'date', type: 'datetime-local', default: '2026-12-04T09:30' }
+  ]
+  assert.deepEqual(parseFields(JSON.stringify(fields)), fields)
+})
+
 test('rejects invalid field definitions', () => {
   assert.equal(parseFields('['), null)
   for (const fields of [

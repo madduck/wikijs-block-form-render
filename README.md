@@ -40,7 +40,13 @@ Enter a JSON array of fields. For example:
     "label": "Heading",
     "default": "Page details"
   },
-  { "name": "summary", "label": "Summary", "hint": "Short description." }
+  { "name": "summary", "label": "Summary", "hint": "Short description." },
+  {
+    "name": "date",
+    "type": "datetime-local",
+    "label": "Date and time",
+    "default": "2026-12-04T09:30"
+  }
 ]
 ```
 
@@ -54,6 +60,14 @@ Edit **Output template** inside the block to change what it displays. Insert a
 field value with `{{name}}`, where `name` matches the field name. For example,
 `<h2>{{heading}}</h2><p>{{summary}}</p>` displays a heading and a paragraph. The
 block leaves unknown placeholders visible.
+
+Use `date`, `time` or `datetime-local` for the browser’s date and time pickers.
+Write defaults such as `2026-12-04`, `09:30` or `2026-12-04T09:30`,
+respectively. A placeholder such as `{{date:%H:%M}}` displays `09:30` from the
+example above. Use `%Y`, `%m` and `%d` for year, month and day. Use `%H`, `%M`
+and `%S` for hours (24-hour clock), minutes and seconds. Use `%%` for a literal
+percent sign. The block formats the selected value without time zone conversion.
+An empty picker displays nothing.
 
 Both the template and field values can contain HTML. The browser removes unsafe
 markup, such as scripts and event handlers, before it displays the result. If
