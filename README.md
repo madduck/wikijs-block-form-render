@@ -24,11 +24,10 @@ block, so the Wiki.js server does not need to install npm packages.
 4. Fill in the form inside the block.
 5. Leave the last field, then save the page and check the output in view mode.
 
-A new block starts with its field definition (`schema`), output template
-(`format`), and initial field values already in the JSON body. When you edit
-Markdown, keep both `schema` and `format` as JSON strings. A body with only `{}`
-shows an error instead of loading the starter form. If an old block uses `{}`,
-set its definition and template in **Settings**, or copy them from a new block.
+A new block stores its initial field values in its Markdown JSON body. The field
+definition and output template are block properties. A body with only `{}`
+supplies no field values. It shows an error if the output needs a value that the
+field definition does not supply as a default.
 
 Leaving a field only updates the editor document. It does not save the page to
 the server.
@@ -72,10 +71,15 @@ example, `<h2>{{heading}}</h2><p>{{summary}}</p>` displays a heading and a
 paragraph. The block leaves unknown placeholders visible. Select **Apply** to
 update the block. Save the page to keep the new properties.
 
-Set the definition and template in **Settings** after insertion, not in the
-block picker. The picker writes properties to Markdown attributes, which do not
-preserve double quotes. The block moves values from **Settings** into its JSON
-body before the page saves.
+Change the definition and template in the Visual editor’s **Settings** dialog.
+Do not edit them in the block picker or the Markdown editor’s properties dialog.
+The block saves them as encoded Markdown attributes to preserve quotes and line
+breaks. The Visual editor’s **Settings** dialog shows the readable text. You can
+still edit the field values directly in the Markdown JSON body.
+
+If an older block stores `schema` and `format` in its JSON body, the block
+continues to read them. To move them to block properties, open **Settings** in
+the Visual editor, select **Apply**, and save the page.
 
 Use `date`, `time` or `datetime-local` for the browser’s date and time pickers.
 Write defaults such as `2026-12-04`, `09:30` or `2026-12-04T09:30`,

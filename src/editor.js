@@ -1,3 +1,5 @@
+import { encodeSetting } from './form-data.js'
+
 export function findEditorBlock(element, name) {
   const preview = element.parentElement
   if (!preview?.matches('.visual-block-preview')) return null
@@ -22,7 +24,7 @@ export function findEditorBlock(element, name) {
 
 const propertyBindings = new WeakMap()
 
-export function syncNativeProperties(element, name, readSettings, writeSettings) {
+export function syncNativeProperties(element, name, readSettings, writeBody) {
   const target = findEditorBlock(element, name)
   if (!target) return
 
@@ -34,7 +36,7 @@ export function syncNativeProperties(element, name, readSettings, writeSettings)
 
     binding = {}
     propertyBindings.set(owner, binding)
-    // Seed Wiki.js's own dialog from the body without changing the document on open.
+    // Seed Wiki.js's own dialog with readable values without changing the document on open.
     owner.context = {
       ...context,
       editBlockParams(current, position) {
@@ -42,7 +44,7 @@ export function syncNativeProperties(element, name, readSettings, writeSettings)
         if (!owner.view.editable) return
         const settings = binding.readSettings()
         const attrs = owner.node.attrs
-        binding.previousAttrs = attrs.blockAttrs ?? {}
+        binding.pending = { blockAttrs: attrs.blockAttrs }
         return context.editBlockParams({
           type: current.type,
           attrs: { ...attrs, blockAttrs: { ...attrs.blockAttrs, ...settings } }
@@ -60,21 +62,23 @@ export function syncNativeProperties(element, name, readSettings, writeSettings)
   }
   binding.readSettings = readSettings
 
-  const attrs = node.attrs.blockAttrs ?? {}
-  if (!view.editable || !(Object.hasOwn(attrs, 'schema') || Object.hasOwn(attrs, 'template'))) return
+  const { blockAttrs: attrs } = node.attrs
+  const pending = binding.pending
+  if (!view.editable || !pending || attrs === pending.blockAttrs || !attrs?.schema) return
 
-  // Wiki.js writes the native dialog's answer to attributes. Move those values to
-  // the fenced body before the Markdown writer can replace their double quotes.
-  const previous = binding.previousAttrs
-  const blockAttrs = { ...previous, ...attrs }
-  delete blockAttrs.schema
-  delete blockAttrs.template
-  binding.previousAttrs = undefined
-  const body = writeSettings({ schema: attrs.schema, template: attrs.template ?? (previous ? '' : undefined) })
+  // Wiki.js writes the dialog result as plain attributes. Encode them before its
+  // Markdown writer can damage quotes or line breaks.
+  const { schema, template = '' } = attrs
+  binding.pending = undefined
   view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, {
     ...node.attrs,
-    blockAttrs: Object.keys(blockAttrs).length ? blockAttrs : null,
-    body
+    blockAttrs: {
+      ...pending.blockAttrs,
+      ...attrs,
+      schema: encodeSetting(schema),
+      template: encodeSetting(template)
+    },
+    body: writeBody(schema)
   }))
 }
 

@@ -31,6 +31,22 @@ export function parseFields(source) {
   return fields
 }
 
+export function encodeSetting(value) {
+  // Quote the value as JSON first so this also preserves empty strings and lone surrogates.
+  return 'fr1:' + encodeURIComponent(JSON.stringify(value)).replaceAll("'", '%27')
+}
+
+export function decodeSetting(value) {
+  if (!value?.startsWith('fr1:')) return value
+  try {
+    const decoded = readJson(decodeURIComponent(value.slice(4)))
+    return typeof decoded === 'string' ? decoded : value
+  } catch (error) {
+    if (!(error instanceof URIError)) throw error
+    return value
+  }
+}
+
 export function formBody(data) {
   // JSON encodes line breaks in values, so no value can close the Markdown fence.
   return '```json\n' + JSON.stringify(data, null, 2) + '\n```'

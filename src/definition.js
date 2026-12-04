@@ -2,7 +2,10 @@ import form from './form.json' with { type: 'json' }
 import pkg from '../package.json' with { type: 'json' }
 import { formBody } from './form-data.js'
 
-const defaultSchema = JSON.stringify(form.fields, null, 2)
+export const defaultSettings = {
+  schema: JSON.stringify(form.fields, null, 2),
+  template: form.outputTemplate
+}
 
 export const definition = {
   block: 'form-render',
@@ -10,11 +13,7 @@ export const definition = {
   name: 'Form render',
   description: 'Shows the saved form values in an HTML template.',
   icon: 'visualy-impaired',
-  template: formBody({
-    schema: defaultSchema,
-    format: form.outputTemplate,
-    ...Object.fromEntries(form.fields.map(({ name, default: value }) => [name, value]))
-  }),
+  template: formBody(form.values),
   // Keep attributes written by version 1.0.0 readable, but outside Wiki.js forms.
   props: [
     ...form.fields.map(field => ({ ...field, type: 'string', internal: true })),
@@ -45,14 +44,14 @@ export const definition = {
         '  "type": "text", "date", "time", or "datetime-local". The default type is "text".'
       ].join('\n'),
       required: true,
-      default: defaultSchema
+      default: defaultSettings.schema
     },
     {
       name: 'template',
       type: 'string',
       label: 'Output template',
       hint: `Use ${form.fields.map(({ name }) => `{{${name}}}`).join(', ')} to show field values.`,
-      default: form.outputTemplate
+      default: defaultSettings.template
     }
   ]
 }

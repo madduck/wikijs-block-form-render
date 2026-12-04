@@ -20,14 +20,15 @@ test('packages a version 1 Wiki.js manifest and module', async () => {
   assert.deepEqual(manifest.definition, definition)
   const fenced = /^```json\n([\s\S]*)\n```$/.exec(manifest.definition.template)
   assert.ok(fenced)
-  const { schema, format, ...values } = parseFormData(fenced[1])
-  assert.deepEqual(parseFields(schema).map(({ name }) => name), ['heading', 'summary'])
-  assert.equal(format, '<h2>{{heading}}</h2><p>{{summary}}</p>')
-  assert.deepEqual(values, { heading: 'Page details', summary: 'Enter a summary in the form.' })
+  assert.deepEqual(parseFormData(fenced[1]), { heading: 'Page details', summary: 'Enter a summary in the form.' })
   const settings = manifest.definition.props.filter(prop => !prop.internal)
   assert.deepEqual(settings.map(({ name, type }) => [name, type]), [
     ['schema', 'string'], ['template', 'string']
   ])
+  const fields = parseFields(settings[0].default)
+  assert.deepEqual(fields.map(({ name }) => name), ['heading', 'summary'])
+  assert.ok(fields.every(field => field.default === undefined))
+  assert.equal(settings[1].default, '<h2>{{heading}}</h2><p>{{summary}}</p>')
   const example = settings[0].hint.match(/^\[\n[\s\S]*?^\]$/m)
   assert.ok(example)
   assert.deepEqual(parseFields(example[0]), [

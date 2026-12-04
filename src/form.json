@@ -3,15 +3,17 @@
     {
       "name": "heading",
       "label": "Heading",
-      "hint": "First line of the output.",
-      "default": "Page details"
+      "hint": "First line of the output."
     },
     {
       "name": "summary",
       "label": "Summary",
-      "hint": "Short description of this page.",
-      "default": "Enter a summary in the form."
+      "hint": "Short description of this page."
     }
   ],
+  "values": {
+    "heading": "Page details",
+    "summary": "Enter a summary in the form."
+  },
   "outputTemplate": "<h2>{{heading}}</h2><p>{{summary}}</p>"
 }

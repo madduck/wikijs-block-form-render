@@ -2,9 +2,9 @@ import { LitElement, css, html, nothing } from 'lit'
 import { live } from 'lit/directives/live.js'
 import { ref } from 'lit/directives/ref.js'
 import { repeat } from 'lit/directives/repeat.js'
-import { definition } from './definition.js'
+import { defaultSettings, definition } from './definition.js'
 import { applyBody, findEditorBlock, syncNativeProperties } from './editor.js'
-import { formBody, parseFields, parseFormData } from './form-data.js'
+import { decodeSetting, formBody, parseFields, parseFormData } from './form-data.js'
 import form from './form.json' with { type: 'json' }
 import { observeSettings } from './settings.js'
 import { interpolate, setOutput } from './template.js'
@@ -73,22 +73,27 @@ class FormRender extends LitElement {
     return parseFormData(this.querySelector('pre > code')?.textContent ?? '{}')
   }
 
+  _settings(data) {
+    return {
+      schema: decodeSetting(this._schema) ?? data.schema ?? defaultSettings.schema,
+      template: decodeSetting(this._template) ?? data.format ?? this._format ?? defaultSettings.template
+    }
+  }
+
   firstUpdated() {
     const saved = this._savedData
     if (!saved) return
 
     syncNativeProperties(this, definition.block, () => {
       if (this._draft) this._commit({ ...saved, ...this._draft })
-      return {
-        schema: this._schema ?? saved.schema ?? '',
-        template: this._template ?? saved.format ?? this._format ?? ''
-      }
-    }, ({ schema = saved.schema ?? '', template }) => {
+      return this._settings(saved)
+    }, schema => {
+      // Older versions stored configuration alongside the field values.
+      const { schema: oldSchema, format, ...values } = saved
       const fields = parseFields(schema)
-      const values = fields ? Object.fromEntries(fields.flatMap(({ name }) =>
-        Object.hasOwn(saved, name) ? [[name, saved[name]]] : []
-      )) : saved
-      return formBody({ ...values, schema, format: template ?? saved.format ?? this._format ?? '' })
+      return formBody(fields ? Object.fromEntries(fields.flatMap(({ name }) =>
+        Object.hasOwn(values, name) ? [[name, values[name]]] : []
+      )) : values)
     })
   }
 
@@ -126,7 +131,6 @@ class FormRender extends LitElement {
   }
 
   _renderOutput(fields, format, values) {
-    if (format === undefined) return html`<p>Missing output template. Set it in Settings or add <code>format</code> to the block’s JSON.</p>`
     const markup = interpolate(format, values, fields)
     if (markup === null) return html`<p>A field used in the output template has no value or default.</p>`
     return html`<div class="output" ${ref(element => {
@@ -140,14 +144,13 @@ class FormRender extends LitElement {
       return html`<p>Invalid form data. Check the JSON in the page source.</p>`
     }
 
-    const schema = this._schema ?? data.schema
+    const { schema, template } = this._settings(data)
     const fields = parseFields(schema)
     const draft = { ...data, ...this._draft }
     const values = Object.fromEntries((fields ?? []).map(({ name, default: fallback }) => [
       name, Object.hasOwn(draft, name) ? draft[name] :
         (legacyFields.has(name) ? this[`_${name}`] : undefined) ?? fallback
     ]))
-    const format = this._template ?? data.format ?? this._format
     if (findEditorBlock(this, definition.block)) {
       return html`
         <div class="editor">
@@ -168,23 +171,21 @@ class FormRender extends LitElement {
           </form>
           <section class="preview" aria-label="Preview">
             <h2>Preview</h2>
-            ${fields ? this._renderOutput(fields, format, values) : html`<p>Enter a valid JSON field definition in Settings.</p>`}
+            ${fields ? this._renderOutput(fields, template, values) : html`<p>Enter a valid JSON field definition in Settings.</p>`}
           </section>
         </div>
       `
     }
 
     if (!fields) {
-      return schema === undefined
-        ? html`<p>Missing form definition. Add <code>schema</code> to the block’s JSON.</p>`
-        : html`<p>Invalid form definition. Check the JSON in the page source.</p>`
+      return html`<p>Invalid form definition. Check the form definition in Settings.</p>`
     }
 
     return html`
       ${this.parentElement?.matches('.visual-block-preview')
         ? html`<p>This version of the Visual editor does not support editing this form.</p>`
         : ''}
-      ${this._renderOutput(fields, format, values)}
+      ${this._renderOutput(fields, template, values)}
     `
   }
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { applyBody, findEditorBlock, syncNativeProperties } from '../src/editor.js'
-import { formBody } from '../src/form-data.js'
+import { decodeSetting, encodeSetting, formBody } from '../src/form-data.js'
 
 function editorFixture() {
   const node = {
@@ -49,7 +49,7 @@ test('does not use a read-only editor, detached block or wrong node', () => {
   assert.deepEqual(changes, [])
 })
 
-test('seeds the native dialog and stores its result in the body without changing quotes', () => {
+test('seeds the native dialog and saves its result as encoded properties', () => {
   const { element, node, changes, owner } = editorFixture()
   const opened = []
   const context = {
@@ -58,8 +58,9 @@ test('seeds the native dialog and stores its result in the body without changing
   owner.context = context
   owner.dom.addEventListener = () => {}
   const readSettings = () => ({ schema: '[{"name":"title"}]', template: '{{title}}' })
-  const writeSettings = values => formBody(values)
-  syncNativeProperties(element, 'form-render', readSettings, writeSettings)
+  const body = formBody({ title: 'Saved title' })
+  const writeBody = () => body
+  syncNativeProperties(element, 'form-render', readSettings, writeBody)
   owner.context.editBlockParams(node, 7)
   assert.deepEqual(opened, [{ pos: 7, node: {
     type: node.type,
@@ -70,14 +71,38 @@ test('seeds the native dialog and stores its result in the body without changing
 
   const settings = { schema: '[{"name":"title","label":"Author\'s title"}]', template: '<p class="lead">{{title}}</p>' }
   node.attrs.blockAttrs = settings
-  syncNativeProperties(element, 'form-render', readSettings, writeSettings)
-  assert.deepEqual(changes, [{
-    pos: 7,
-    type: undefined,
-    attrs: { ...node.attrs, blockAttrs: { class: 'example' }, body: formBody(settings) }
-  }])
+  syncNativeProperties(element, 'form-render', readSettings, writeBody)
+  assert.equal(changes.length, 1)
+  const { pos, attrs } = changes[0]
+  assert.equal(pos, 7)
+  assert.equal(attrs.body, body)
+  assert.equal(attrs.blockAttrs.class, 'example')
+  assert.equal(decodeSetting(attrs.blockAttrs.schema), settings.schema)
+  assert.equal(decodeSetting(attrs.blockAttrs.template), settings.template)
+  node.attrs = attrs
+  syncNativeProperties(element, 'form-render', readSettings, writeBody)
+  assert.equal(changes.length, 1)
   assert.notEqual(owner.context, context)
   assert.equal(opened.length, 1)
+})
+
+test('does not rewrite saved settings when opened, and preserves a cleared template on Apply', () => {
+  const { element, node, changes, owner } = editorFixture()
+  owner.context = { editBlockParams: () => {} }
+  owner.dom.addEventListener = () => {}
+  const readSettings = () => ({ schema: '[]', template: '<p>Previous</p>' })
+  const writeBody = () => node.attrs.body
+  node.attrs.blockAttrs = { schema: encodeSetting('[]'), template: encodeSetting('<p>Previous</p>') }
+  syncNativeProperties(element, 'form-render', readSettings, writeBody)
+  owner.context.editBlockParams(node, 7)
+  syncNativeProperties(element, 'form-render', readSettings, writeBody)
+  assert.deepEqual(changes, [])
+
+  // Wiki.js omits empty properties from the dialog result.
+  node.attrs.blockAttrs = { schema: '[]' }
+  syncNativeProperties(element, 'form-render', readSettings, writeBody)
+  assert.equal(changes.length, 1)
+  assert.equal(changes[0].attrs.blockAttrs.template, encodeSetting(''))
 })
 
 test('leaves other blocks with the native opener when Wiki.js reuses a view', () => {

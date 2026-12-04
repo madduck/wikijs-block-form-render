@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { formBody, parseFields, parseFormData } from '../src/form-data.js'
+import { decodeSetting, encodeSetting, formBody, parseFields, parseFormData } from '../src/form-data.js'
 
 test('round-trips empty fields, quotes and multiline text in a single JSON fence', () => {
-  const values = { heading: '', summary: '"Quoted"\n```\n<em>Text</em>', format: '{{summary}}' }
+  const values = { heading: '', summary: '"Quoted"\n```\n<em>Text</em>' }
   const body = formBody(values)
   const lines = body.split('\n')
   assert.equal(lines.shift(), '```json')
@@ -12,12 +12,15 @@ test('round-trips empty fields, quotes and multiline text in a single JSON fence
   assert.deepEqual(parseFormData(lines.join('\n')), values)
 })
 
-test('keeps the form definition and its quotes in the saved body', () => {
-  const fields = [{ name: 'title', type: 'text', label: 'A "quoted" heading', default: '' }]
-  const schema = JSON.stringify(fields, null, 2)
-  const body = formBody({ schema, title: 'Title' })
-  const data = parseFormData(body.split('\n').slice(1, -1).join('\n'))
-  assert.deepEqual(parseFields(data.schema), fields)
+test('encodes properties without quotes, spaces or line breaks and preserves their text', () => {
+  const values = ['[{\n  "name": "title", "label": "Échéance"\n}]', '<p class="lead">{{title}}\nIt\'s ready</p>', '', '\ud800']
+  for (const value of values) {
+    const encoded = encodeSetting(value)
+    assert.doesNotMatch(encoded, /[\s"'{}<>]/)
+    assert.equal(decodeSetting(encoded), value)
+  }
+  assert.equal(decodeSetting('<p>{{title}}</p>'), '<p>{{title}}</p>')
+  assert.equal(decodeSetting(undefined), undefined)
 })
 
 test('accepts native date and time field types', () => {
