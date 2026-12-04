@@ -24,8 +24,14 @@ block, so the Wiki.js server does not need to install npm packages.
 4. Fill in the form inside the block.
 5. Leave the last field, then save the page and check the output in view mode.
 
-The block stores the values as JSON in its Markdown body. Leaving a field only
-updates the editor document. It does not save the page to the server.
+A new block starts with its field definition (`schema`), output template
+(`format`), and initial field values already in the JSON body. When you edit
+Markdown, keep both `schema` and `format` as JSON strings. A body with only `{}`
+shows an error instead of loading the starter form. If an old block uses `{}`,
+set its definition and template in **Settings**, or copy them from a new block.
+
+Leaving a field only updates the editor document. It does not save the page to
+the server.
 
 ## Change the form and output
 
@@ -55,8 +61,10 @@ canvas. Enter a JSON array of fields. For example:
 Only `name` is required. Give each field a unique name made of lowercase letters
 and digits, starting with a letter. `schema` and `format` are reserved. The
 default type is `text`. Write `label`, `hint` and `default` as JSON strings. A
-field uses its default when the block has no saved value for that name. Keep a
-field’s name to keep its value.
+field uses its default when the block has no saved value for that name. If the
+template uses a field with no saved value and no default, the block shows an
+error. To leave a field blank on purpose, save an empty string. Keep a field’s
+name to keep its value.
 
 In the same dialog, edit **Output template** to change what the block displays.
 Insert a field value with `{{name}}`, where `name` matches the field name. For

@@ -2,7 +2,7 @@ import form from './form.json' with { type: 'json' }
 import pkg from '../package.json' with { type: 'json' }
 import { formBody } from './form-data.js'
 
-export const defaultSchema = JSON.stringify(form.fields)
+const defaultSchema = JSON.stringify(form.fields, null, 2)
 
 export const definition = {
   block: 'form-render',
@@ -10,7 +10,11 @@ export const definition = {
   name: 'Form render',
   description: 'Shows the saved form values in an HTML template.',
   icon: 'visualy-impaired',
-  template: formBody({}),
+  template: formBody({
+    schema: defaultSchema,
+    format: form.outputTemplate,
+    ...Object.fromEntries(form.fields.map(({ name, default: value }) => [name, value]))
+  }),
   // Keep attributes written by version 1.0.0 readable, but outside Wiki.js forms.
   props: [
     ...form.fields.map(field => ({ ...field, type: 'string', internal: true })),

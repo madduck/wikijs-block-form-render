@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { gunzipSync } from 'node:zlib'
 import { definition } from '../src/definition.js'
+import { parseFields, parseFormData } from '../src/form-data.js'
 
 const output = new URL('../dist/block-form-render.wkblock', import.meta.url)
 
@@ -17,7 +18,12 @@ test('packages a version 1 Wiki.js manifest and module', async () => {
   const manifest = JSON.parse(gunzipSync(data.subarray(16, moduleOffset)))
   assert.equal(manifest.block, 'form-render')
   assert.deepEqual(manifest.definition, definition)
-  assert.equal(manifest.definition.template, '```json\n{}\n```')
+  const fenced = /^```json\n([\s\S]*)\n```$/.exec(manifest.definition.template)
+  assert.ok(fenced)
+  const { schema, format, ...values } = parseFormData(fenced[1])
+  assert.deepEqual(parseFields(schema).map(({ name }) => name), ['heading', 'summary'])
+  assert.equal(format, '<h2>{{heading}}</h2><p>{{summary}}</p>')
+  assert.deepEqual(values, { heading: 'Page details', summary: 'Enter a summary in the form.' })
   const settings = manifest.definition.props.filter(prop => !prop.internal)
   assert.deepEqual(settings.map(({ name, type }) => [name, type]), [
     ['schema', 'string'], ['template', 'string']

@@ -15,6 +15,12 @@ test('preserves unknown placeholders and accepts empty values', () => {
   assert.equal(interpolate('{{missing}} {{constructor}} {{summary}}', { summary: '' }), '{{missing}} {{constructor}} ')
 })
 
+test('signals when the template uses a defined field with no value or default', () => {
+  const values = { heading: 'Page details', summary: undefined }
+  assert.equal(interpolate('{{summary}}', values), null)
+  assert.equal(interpolate('{{heading}}', values), 'Page details')
+})
+
 test('formats picker values without changing the chosen time', () => {
   const fields = [
     { name: 'date', type: 'datetime-local' },

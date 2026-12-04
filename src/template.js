@@ -7,9 +7,14 @@ const temporalPatterns = new Map([
 ])
 
 export function interpolate(template, values, fields = []) {
-  return template.replace(/\{\{\s*([a-z][a-z0-9]*)\s*(?::([^{}]*?))?\s*\}\}/g, (placeholder, name, format) => {
+  let missing = false
+  const markup = template.replace(/\{\{\s*([a-z][a-z0-9]*)\s*(?::([^{}]*?))?\s*\}\}/g, (placeholder, name, format) => {
     if (!Object.hasOwn(values, name)) return placeholder
     const value = values[name]
+    if (value === undefined) {
+      missing = true
+      return ''
+    }
     if (format === undefined) return value
 
     const type = fields.find(field => field.name === name)?.type
@@ -25,6 +30,7 @@ export function interpolate(template, values, fields = []) {
       key === '%' ? '%' : parts[key] ?? token
     )
   })
+  return missing ? null : markup
 }
 
 export function setOutput(element, markup) {
