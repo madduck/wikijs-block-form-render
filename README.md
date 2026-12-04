@@ -1,8 +1,8 @@
 # Form render block for Wiki.js 3.x
 
-Fill in the form directly on the Visual editor canvas. Apply the values to the
-block, then save the page. In view mode, the block puts the saved values into a
-text template.
+Fill in the form directly on the Visual editor canvas. The preview on the right
+updates as you type. Apply the values to the block, then save the page. In view
+mode, the block puts the saved values into a text template.
 
 ## Build and upload
 
