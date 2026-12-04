@@ -18,7 +18,10 @@ test('packages a version 1 Wiki.js manifest and module', async () => {
   assert.equal(manifest.block, 'form-render')
   assert.deepEqual(manifest.definition, definition)
   assert.equal(manifest.definition.template, '```json\n{}\n```')
-  assert.ok(manifest.definition.props.every(prop => prop.internal === true))
+  const settings = manifest.definition.props.filter(prop => !prop.internal)
+  assert.deepEqual(settings.map(({ name, type }) => [name, type]), [
+    ['schema', 'string'], ['template', 'string']
+  ])
   assert.equal(manifest.files.length, 1)
 
   const [file] = manifest.files

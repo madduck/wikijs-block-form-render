@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { applyBody, findEditorBlock } from '../src/editor.js'
+import { applyBody, findEditorBlock, syncNativeProperties } from '../src/editor.js'
+import { formBody } from '../src/form-data.js'
 
 function editorFixture() {
   const node = {
@@ -46,4 +47,47 @@ test('does not use a read-only editor, detached block or wrong node', () => {
   assert.equal(applyBody(element, 'form-render', 'new body'), false)
   assert.equal(findEditorBlock({ parentElement: null }, 'form-render'), null)
   assert.deepEqual(changes, [])
+})
+
+test('seeds the native dialog and stores its result in the body without changing quotes', () => {
+  const { element, node, changes, owner } = editorFixture()
+  const opened = []
+  const context = {
+    editBlockParams: (node, pos) => opened.push({ node, pos })
+  }
+  owner.context = context
+  owner.dom.addEventListener = () => {}
+  const readSettings = () => ({ schema: '[{"name":"title"}]', template: '{{title}}' })
+  const writeSettings = values => formBody(values)
+  syncNativeProperties(element, 'form-render', readSettings, writeSettings)
+  owner.context.editBlockParams(node, 7)
+  assert.deepEqual(opened, [{ pos: 7, node: {
+    type: node.type,
+    attrs: { ...node.attrs, blockAttrs: { class: 'example', ...readSettings() } }
+  } }])
+  assert.deepEqual(node.attrs.blockAttrs, { class: 'example' })
+  assert.deepEqual(changes, [])
+
+  const settings = { schema: '[{"name":"title","label":"Author\'s title"}]', template: '<p class="lead">{{title}}</p>' }
+  node.attrs.blockAttrs = settings
+  syncNativeProperties(element, 'form-render', readSettings, writeSettings)
+  assert.deepEqual(changes, [{
+    pos: 7,
+    type: undefined,
+    attrs: { ...node.attrs, blockAttrs: { class: 'example' }, body: formBody(settings) }
+  }])
+  assert.notEqual(owner.context, context)
+  assert.equal(opened.length, 1)
+})
+
+test('leaves other blocks with the native opener when Wiki.js reuses a view', () => {
+  const { element, node, owner } = editorFixture()
+  const opened = []
+  owner.context = { editBlockParams: (node, pos) => opened.push({ node, pos }) }
+  owner.dom.addEventListener = () => {}
+  syncNativeProperties(element, 'form-render', () => ({ schema: '[]' }), formBody)
+
+  const other = { ...node, attrs: { name: 'spoiler', blockAttrs: { label: 'Spoiler' } } }
+  owner.context.editBlockParams(other, 7)
+  assert.deepEqual(opened, [{ node: other, pos: 7 }])
 })

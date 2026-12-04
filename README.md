@@ -19,7 +19,8 @@ block, so the Wiki.js server does not need to install npm packages.
 
 1. Open **Content Blocks** in Wiki.js administration.
 2. Select **Install Block…** and upload `dist/block-form-render.wkblock`.
-3. Edit a page in the Visual editor and insert **Form render**.
+3. Edit a page in the Visual editor and insert **Form render** with its default
+   settings.
 4. Fill in the form inside the block.
 5. Leave the last field, then save the page and check the output in view mode.
 
@@ -28,9 +29,9 @@ updates the editor document. It does not save the page to the server.
 
 ## Change the form and output
 
-Select **Properties** on the block to open its form properties dialog. Edit
-**Form definition (JSON)** to change which fields appear on the canvas. Enter a
-JSON array of fields. For example:
+Select **Settings** in the block header to open Wiki.js’s built-in properties
+dialog. Edit **Form definition (JSON)** to change which fields appear on the
+canvas. Enter a JSON array of fields. For example:
 
 ```json
 [
@@ -60,10 +61,12 @@ In the same dialog, edit **Output template** to change what the block displays.
 Insert a field value with `{{name}}`, where `name` matches the field name. For
 example, `<h2>{{heading}}</h2><p>{{summary}}</p>` displays a heading and a
 paragraph. The block leaves unknown placeholders visible. Select **Apply** to
-update the block and close the dialog. Save the page to keep the new properties.
+update the block. Save the page to keep the new properties.
 
-The block provides its own Properties dialog. Wiki.js’s standard string
-properties replace double quotes when they save, which breaks JSON.
+Set the definition and template in **Settings** after insertion, not in the
+block picker. The picker writes properties to Markdown attributes, which do not
+preserve double quotes. The block moves values from **Settings** into its JSON
+body before the page saves.
 
 Use `date`, `time` or `datetime-local` for the browser’s date and time pickers.
 Write defaults such as `2026-12-04`, `09:30` or `2026-12-04T09:30`,
