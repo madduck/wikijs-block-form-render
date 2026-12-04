@@ -6,11 +6,10 @@ import { definition } from './definition.js'
 import { applyBody, findEditorBlock, syncNativeProperties } from './editor.js'
 import { formBody, parseFields, parseFormData } from './form-data.js'
 import form from './form.json' with { type: 'json' }
-import { useTextareas } from './settings.js'
+import { observeSettings } from './settings.js'
 import { interpolate, setOutput } from './template.js'
 
 const legacyFields = new Set(form.fields.map(({ name }) => name))
-const settingsProps = definition.props.filter(prop => !prop.internal)
 
 class FormRender extends LitElement {
   static definition = definition
@@ -78,14 +77,12 @@ class FormRender extends LitElement {
     const saved = this._savedData
     if (!saved) return
 
-    syncNativeProperties(this, definition.block, t => {
+    syncNativeProperties(this, definition.block, () => {
       if (this._draft) this._commit({ ...saved, ...this._draft })
-      const settings = {
+      return {
         schema: this._schema ?? saved.schema ?? '',
         template: this._template ?? saved.format ?? this._format ?? ''
       }
-      useTextareas(this.ownerDocument, t('editor.blockParams.title', { name: definition.name }), settingsProps, settings)
-      return settings
     }, ({ schema = saved.schema ?? '', template }) => {
       const fields = parseFields(schema)
       const values = fields ? Object.fromEntries(fields.flatMap(({ name }) =>
@@ -193,3 +190,4 @@ class FormRender extends LitElement {
 }
 
 customElements.define(`block-${definition.block}`, FormRender)
+observeSettings(document, definition)
