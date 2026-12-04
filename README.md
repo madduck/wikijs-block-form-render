@@ -29,18 +29,31 @@ you have not applied stays in the form. It does not save with the page.
 
 ## Change the form and output
 
-Edit `src/form.json` to change which fields appear on the canvas. Each field is
-a text input with a `name`, `label`, `hint` and `default`. Give each field a
-unique name made of lowercase letters and digits, starting with a letter. Do not
-use HTML attribute names, names that start with `on`, or the reserved name
-`format`. Rebuild and reimport the package after you change the form. Keep the
-names of existing fields to preserve their saved values.
+Open **Configure form** inside the block to edit its **Form definition (JSON)**.
+Enter a JSON array of fields. For example:
 
-Set `outputTemplate` in `src/form.json` to change the default output template.
-To change it for one block instance, edit **Output template** inside that block.
-Insert a field value with `{{name}}`, where `name` matches the field name. For
-example, `<h2>{{heading}}</h2><p>{{summary}}</p>` displays a heading and a
-paragraph. The block leaves unknown placeholders visible.
+```json
+[
+  {
+    "name": "heading",
+    "type": "text",
+    "label": "Heading",
+    "default": "Page details"
+  },
+  { "name": "summary", "label": "Summary", "hint": "Short description." }
+]
+```
+
+Only `name` is required. Give each field a unique name made of lowercase letters
+and digits, starting with a letter. `schema` and `format` are reserved. The
+default type is `text`. Write `label`, `hint` and `default` as JSON strings. A
+field uses its default when the block has no saved value for that name. Keep a
+field’s name to keep its value. Select **Apply to page**, then save the page.
+
+Edit **Output template** inside the block to change what it displays. Insert a
+field value with `{{name}}`, where `name` matches the field name. For example,
+`<h2>{{heading}}</h2><p>{{summary}}</p>` displays a heading and a paragraph. The
+block leaves unknown placeholders visible.
 
 Both the template and field values can contain HTML. The browser removes unsafe
 markup, such as scripts and event handlers, before it displays the result. If

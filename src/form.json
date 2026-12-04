@@ -10,7 +10,7 @@
       "name": "summary",
       "label": "Summary",
       "hint": "Short description of this page.",
-      "default": "Add a summary in the block settings."
+      "default": "Enter a summary in the form."
     }
   ],
   "outputTemplate": "<h2>{{heading}}</h2><p>{{summary}}</p>"

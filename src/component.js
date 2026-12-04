@@ -1,9 +1,15 @@
 import { LitElement, css, html } from 'lit'
+import { live } from 'lit/directives/live.js'
 import { ref } from 'lit/directives/ref.js'
+import { repeat } from 'lit/directives/repeat.js'
 import { definition } from './definition.js'
 import { applyBody, findEditorBlock } from './editor.js'
-import { formBody, parseFormData } from './form-data.js'
+import { formBody, parseFields, parseFormData } from './form-data.js'
+import form from './form.json' with { type: 'json' }
 import { interpolate, setOutput } from './template.js'
+
+const defaultSchema = JSON.stringify(form.fields, null, 2)
+const legacyFields = new Set(form.fields.map(({ name }) => name))
 
 class FormRender extends LitElement {
   static definition = definition
@@ -67,14 +73,16 @@ class FormRender extends LitElement {
     }
   `
 
-  _updateDraft(event) {
-    this._draft = Object.fromEntries(new FormData(event.currentTarget))
+  _updateDraft({ target: { name, value } }) {
+    this._draft = { ...this._draft, [name]: value }
+    if (name === 'schema') this._draftFields = parseFields(value) ?? this._draftFields
   }
 
   _apply(event) {
     event.preventDefault()
-    this._updateDraft(event)
-    this._applyError = !applyBody(this, definition.block, formBody(this._draft))
+    const values = Object.fromEntries(new FormData(event.currentTarget))
+    if (!parseFields(values.schema)) return
+    this._applyError = !applyBody(this, definition.block, formBody(values))
   }
 
   _renderOutput({ format, ...values }) {
@@ -90,32 +98,54 @@ class FormRender extends LitElement {
       return html`<p>Invalid form data. Check the JSON in the page source.</p>`
     }
 
-    const props = Object.fromEntries(definition.props.map(({ name, default: fallback }) => [
-      name, Object.hasOwn(data, name) ? data[name] : this[`_${name}`] ?? fallback
+    const savedSchema = data.schema ?? defaultSchema
+    const savedFields = parseFields(savedSchema)
+    const schema = this._draft?.schema ?? savedSchema
+    const parsedFields = schema === savedSchema ? savedFields : parseFields(schema)
+    const fields = parsedFields ?? this._draftFields ?? savedFields ?? form.fields
+    const draft = { ...data, ...this._draft }
+    const props = Object.fromEntries(fields.map(({ name, default: fallback }) => [
+      name, Object.hasOwn(draft, name) ? draft[name] :
+        (legacyFields.has(name) ? this[`_${name}`] : undefined) ?? fallback ?? ''
     ]))
+    props.format = draft.format ?? this._format ?? form.outputTemplate
     if (findEditorBlock(this, definition.block)) {
       return html`
         <div class="editor">
           <form @input=${this._updateDraft} @submit=${this._apply}>
-            ${definition.props.map(({ name, label, hint }) => html`
+            <details ?open=${!savedFields}>
+              <summary>Configure form</summary>
               <label>
-                <span>${label}</span>
-                ${name === 'format'
-                  ? html`<textarea name=${name} rows="3" .value=${props[name]}></textarea>`
-                  : html`<input name=${name} type="text" .value=${props[name]}>`}
-                <small>${hint}</small>
+                <span>Form definition (JSON)</span>
+                <textarea name="schema" rows="8" .value=${live(schema)}></textarea>
+              </label>
+              ${!parsedFields ? html`<p role="alert">Enter a JSON array with unique field names and supported field properties.</p>` : ''}
+            </details>
+            ${repeat(fields, field => field.name, ({ name, label, hint }) => html`
+              <label>
+                <span>${label ?? name}</span>
+                <input name=${name} type="text" .value=${live(props[name])}>
+                ${hint ? html`<small>${hint}</small>` : ''}
               </label>
             `)}
-            <button type="submit">Apply to page</button>
+            <label>
+              <span>Output template</span>
+              <textarea name="format" rows="3" .value=${live(props.format)}></textarea>
+            </label>
+            <button type="submit" ?disabled=${!parsedFields}>Apply to page</button>
             <small>Apply the values, then save the page.</small>
             ${this._applyError ? html`<p role="alert">Could not apply the values. Make sure that you can edit the page, then try again.</p>` : ''}
           </form>
           <section class="preview" aria-label="Preview">
             <h2>Preview</h2>
-            ${this._renderOutput(this._draft ?? props)}
+            ${this._renderOutput(props)}
           </section>
         </div>
       `
+    }
+
+    if (!parsedFields) {
+      return html`<p>Invalid form definition. Check the JSON in the page source.</p>`
     }
 
     return html`

@@ -1,14 +1,32 @@
-export function parseFormData(source) {
+function readJson(source) {
   try {
-    const data = JSON.parse(source)
-    if (data && typeof data === 'object' && !Array.isArray(data) &&
-      Object.values(data).every(value => typeof value === 'string')) {
-      return data
-    }
+    return JSON.parse(source)
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error
+    return null
   }
-  return null
+}
+
+export function parseFormData(source) {
+  const data = readJson(source)
+  return data && typeof data === 'object' && !Array.isArray(data) &&
+    Object.values(data).every(value => typeof value === 'string') ? data : null
+}
+
+export function parseFields(source) {
+  const fields = readJson(source)
+  if (!Array.isArray(fields)) return null
+
+  const names = new Set(['schema', 'format'])
+  for (const field of fields) {
+    if (!field || typeof field.name !== 'string' || !/^[a-z][a-z0-9]*$/.test(field.name) ||
+      names.has(field.name) || (field.type !== undefined && field.type !== 'text') ||
+      ['label', 'hint', 'default'].some(key => field[key] !== undefined && typeof field[key] !== 'string')) {
+      return null
+    }
+    names.add(field.name)
+  }
+  return fields
 }
 
 export function formBody(data) {
